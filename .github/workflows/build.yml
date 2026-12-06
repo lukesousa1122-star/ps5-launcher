@@ -1,0 +1,51 @@
+name: Build PS5 Launcher IPA
+
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find Xcode project
+        run: |
+          find . -name "*.xcodeproj" -maxdepth 4
+
+      - name: Build iOS application
+        run: |
+          PROJECT=$(find . -name "PS5InspiredLauncher.xcodeproj" -print -quit)
+
+          if [ -z "$PROJECT" ]; then
+            echo "Xcode project not found."
+            exit 1
+          fi
+
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme PS5InspiredLauncher \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          APP="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/PS5InspiredLauncher.app"
+
+          test -d "$APP"
+
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/package/Payload/"
+
+          cd "$RUNNER_TEMP/package"
+          zip -r "$GITHUB_WORKSPACE/PS5InspiredLauncher.ipa" Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PS5InspiredLauncher-unsigned
+          path: PS5InspiredLauncher.ipa
