@@ -1,0 +1,36 @@
+name: Build unsigned iOS IPA
+
+on:
+workflow_dispatch:
+
+jobs:
+build:
+runs-on: macos-latest
+
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
+  - name: Select Xcode
+    run: sudo xcode-select -s /Applications/Xcode.app
+  - name: Build app
+    run: |
+      xcodebuild \
+        -project PS5InspiredLauncher.xcodeproj \
+        -scheme PS5InspiredLauncher \
+        -configuration Release \
+        -sdk iphoneos \
+        -derivedDataPath build/DerivedData \
+        CODE_SIGNING_ALLOWED=NO \
+        build
+  - name: Package IPA
+    run: |
+      mkdir -p build/Payload
+      cp -R build/DerivedData/Build/Products/Release-iphoneos/PS5InspiredLauncher.app build/Payload/
+      cd build
+      zip -r PS5InspiredLauncher.ipa Payload
+  - name: Upload IPA
+    uses: actions/upload-artifact@v4
+    with:
+      name: PS5InspiredLauncher-unsigned-IPA
+      path: build/PS5InspiredLauncher.ipa
+      if-no-files-found: error
